@@ -28,6 +28,9 @@ export const TEXT_1 = 'I love you…';
 export const TEXT_2 = "let's go on a trip down memory lane…";
 export const TEXT_1_MS = 2600;
 export const TEXT_2_MS = 3200;
+export const BIRTHDAY_TITLE = 'happy birthday';
+export const BIRTHDAY_LETTER =
+  "happy birthday my love!!! i love you a lotttt....you are such a blessing in everyone's life. i am so sorry i couldnt be there with you on your birthday. i hope you have a great year ahead with me hehe. i miss u a lot. i wish i could come and if i could i would hug you then kiss you and give you a gift and hug you again. your eyes are the most beautiful view i get to see. the taste of your lips is the ebst luxury i could ever have. i love you . happy birthday . may krishna bhagwan,kaal bhairav ji and kaali maa n hanuman ji n narsimha ji bless you with me!!!!! hehe and also happiness,joy,health,safety,money and ambition.love you babyyy";
 export const SPARKLE_MS = 1800;
 export const MEMORY_ENTRY_MS = 500;
 export const MEMORY_SPARKLE_MS = 1200;
@@ -113,7 +116,7 @@ export const CLIPS = [
     NOTE_TEXT:
       'you are full of so much light and joy....you always bring a smile to my face no matter what has happened . you are always there for your family and me. you make anything possible for me. i wanna eat waffle. u get 1. i want a pooh keychain. u get 1 for me. u make me feel valued,heard and safe. i feel like a little kid around you. i feel like i can finally be like a little duck or penguin with you. my feet dance when i talk to you, my heart feels joyous, i speak my mind with you and its all because you are such a good person who just does everything he can for someone he loves. i love you baby...',
     NOTE_LAYOUT: 'side',
-    NOTE_WIDTH: { portrait: 'min(94vw, 420px)', landscape: '480px' },
+    NOTE_WIDTH: { portrait: 'min(96vw, 440px)', landscape: '500px' },
     NOTE_MAX_HEIGHT_SCALE: 1.8,
     NOTE_MIN_FONT_SIZE: 11,
     COMPACT_SCALE: 0.6,
