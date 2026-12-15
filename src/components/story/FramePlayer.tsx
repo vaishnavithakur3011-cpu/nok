@@ -1,25 +1,38 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { CLIP, COLORS, NEXT_LABEL, NEXT_MS, NEXT_ROUTE } from '@/components/story/config';
+import type { ClipConfig } from '@/components/story/config';
+import { COLORS, NEXT_LABEL, NEXT_MS } from '@/components/story/config';
+import { preloadClip } from '@/components/story/preload';
 
 type FramePlayerProps = {
   visible: boolean;
+  clip: ClipConfig;
   onEnded: () => void;
+  onFailed?: () => void;
+  presentation?: 'fullscreen' | 'side';
+  compact?: boolean;
+  showNext?: boolean;
 };
 
 type Fit = { width: number; height: number; left: number; top: number; rounded: boolean };
-
 type Layout = { fit: Fit; dpr: number };
 
-const getLayout = (): Layout => {
+type NextButtonProps = {
+  visible: boolean;
+  nextRoute: string;
+  delayMs?: number;
+};
+
+const getLayout = (clip: ClipConfig): Layout => {
   const viewW = window.innerWidth;
   const viewH = window.innerHeight;
   const aspect = viewW / viewH;
-  const scaleCover = Math.max(viewW / CLIP.frameW, viewH / CLIP.frameH);
-  const scaleContain = Math.min(viewW / CLIP.frameW, viewH / CLIP.frameH);
+  const scaleCover = Math.max(viewW / clip.frameW, viewH / clip.frameH);
+  const scaleContain = Math.min(viewW / clip.frameW, viewH / clip.frameH);
   const scale = aspect >= 1.2 ? scaleCover : scaleContain;
-  const width = CLIP.frameW * scale;
-  const height = CLIP.frameH * scale;
+  const width = clip.frameW * scale;
+  const height = clip.frameH * scale;
+
   return {
     fit: {
       width,
@@ -34,25 +47,26 @@ const getLayout = (): Layout => {
 
 const drawFrame = (
   ctx: CanvasRenderingContext2D,
-  sheets: (HTMLImageElement | undefined)[],
+  sheets: HTMLImageElement[],
+  clip: ClipConfig,
   frame: number,
   fit: Fit,
   dpr: number,
 ): void => {
-  const sheetIndex = Math.min(Math.floor(frame / CLIP.framesPerSheet), CLIP.sheets.length - 1);
+  const sheetIndex = Math.min(Math.floor(frame / clip.framesPerSheet), clip.sheets.length - 1);
   const sheet = sheets[sheetIndex];
   if (!sheet || !sheet.complete || sheet.naturalWidth === 0) return;
-  const frameInSheet = frame - sheetIndex * CLIP.framesPerSheet;
-  const column = frameInSheet % CLIP.cols;
-  const row = Math.floor(frameInSheet / CLIP.cols);
+  const frameInSheet = frame - sheetIndex * clip.framesPerSheet;
+  const column = frameInSheet % clip.cols;
+  const row = Math.floor(frameInSheet / clip.cols);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(
     sheet,
-    column * CLIP.frameW,
-    row * CLIP.frameH,
-    CLIP.frameW,
-    CLIP.frameH,
+    column * clip.frameW,
+    row * clip.frameH,
+    clip.frameW,
+    clip.frameH,
     0,
     0,
     Math.round(fit.width * dpr),
@@ -60,59 +74,65 @@ const drawFrame = (
   );
 };
 
-export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX.Element | null {
+export default function FramePlayer({
+  visible,
+  clip,
+  onEnded,
+  onFailed,
+  presentation = 'fullscreen',
+  compact = false,
+  showNext = true,
+}: FramePlayerProps): JSX.Element | null {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sheetsRef = useRef<(HTMLImageElement | undefined)[]>([]);
-  const layoutRef = useRef<Layout>(getLayout());
+  const sheetsRef = useRef<HTMLImageElement[]>([]);
+  const layoutRef = useRef<Layout>(getLayout(clip));
   const startedRef = useRef(false);
+  const endedRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [layout, setLayout] = useState<Layout>(getLayout);
+  const [layout, setLayout] = useState<Layout>(() => getLayout(clip));
   const [ended, setEnded] = useState(false);
+  const clipKey = clip.sheets.join('|');
 
   useEffect(() => {
     let active = true;
-    let loaded = 0;
-    sheetsRef.current = CLIP.sheets.map(() => undefined);
-    CLIP.sheets.forEach((source, index) => {
-      const image = new Image();
-      image.decoding = 'async';
-      image.onload = (): void => {
-        void image.decode()
-          .then(() => {
-            if (!active) return;
-            sheetsRef.current[index] = image;
-            loaded += 1;
-            if (loaded === CLIP.sheets.length) setReady(true);
-          })
-          .catch(() => {
-            if (active) setFailed(true);
-          });
-      };
-      image.onerror = (): void => {
-        if (active) setFailed(true);
-      };
-      image.src = source;
-    });
+    startedRef.current = false;
+    endedRef.current = false;
+    sheetsRef.current = [];
+    setReady(false);
+    setFailed(false);
+    setEnded(false);
+
+    void preloadClip(clip)
+      .then((images) => {
+        if (!active) return;
+        sheetsRef.current = images;
+        setReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFailed(true);
+        onFailed?.();
+      });
+
     return () => {
       active = false;
     };
-  }, []);
+  }, [clip, clipKey, onFailed]);
 
   useEffect(() => {
     const updateLayout = (): void => {
-      layoutRef.current = getLayout();
+      layoutRef.current = getLayout(clip);
       setLayout(layoutRef.current);
     };
     updateLayout();
     const observer = new ResizeObserver(updateLayout);
     observer.observe(document.documentElement);
     return () => observer.disconnect();
-  }, []);
+  }, [clip]);
 
   useEffect(() => {
-    if (!visible || !ready || failed) return;
-    if (startedRef.current) return;
+    if (!visible || !ready || failed || startedRef.current) return;
     startedRef.current = true;
 
     const canvas = canvasRef.current;
@@ -120,7 +140,7 @@ export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const frameDuration = 1000 / CLIP.fps;
+    const frameDuration = 1000 / clip.fps;
     let animationFrame = 0;
     let lastDrawn = -1;
     const start = performance.now();
@@ -134,14 +154,17 @@ export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX
         canvas.height = canvasHeight;
       }
       const elapsed = now - start;
-      const frame = Math.min(CLIP.totalFrames - 1, Math.floor((elapsed * CLIP.fps) / 1000));
+      const frame = Math.min(clip.totalFrames - 1, Math.floor((elapsed * clip.fps) / 1000));
       if (frame !== lastDrawn) {
-        drawFrame(ctx, sheetsRef.current, frame, fit, dpr);
+        drawFrame(ctx, sheetsRef.current, clip, frame, fit, dpr);
         lastDrawn = frame;
       }
-      if (frame >= CLIP.totalFrames - 1 && elapsed >= frameDuration * CLIP.totalFrames) {
-        setEnded(true);
-        onEnded();
+      if (frame >= clip.totalFrames - 1 && elapsed >= frameDuration * clip.totalFrames) {
+        if (!endedRef.current) {
+          endedRef.current = true;
+          setEnded(true);
+          onEnded();
+        }
         return;
       }
       animationFrame = window.requestAnimationFrame(tick);
@@ -149,11 +172,13 @@ export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX
 
     animationFrame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(animationFrame);
-  }, [failed, onEnded, ready, visible]);
+  }, [clip, failed, onEnded, ready, visible]);
 
   if (!visible || failed) return null;
 
   const { fit } = layout;
+  const isSidePresentation = presentation === 'side';
+  const isCompact = isSidePresentation && compact && !fit.rounded;
 
   return (
     <motion.div
@@ -161,6 +186,12 @@ export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
+      style={{
+        transform: isCompact ? 'translateX(-24%) scale(0.68)' : 'translateX(0) scale(1)',
+        transformOrigin: 'center center',
+        transition: isSidePresentation ? 'transform 700ms ease-in-out' : undefined,
+        willChange: isSidePresentation ? 'transform' : undefined,
+      }}
       aria-label="A memory together"
     >
       <canvas
@@ -171,8 +202,8 @@ export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX
           top: fit.top,
           width: fit.width,
           height: fit.height,
-          borderRadius: fit.rounded ? '18px' : 0,
-          boxShadow: fit.rounded ? '0 18px 50px rgba(159, 63, 97, 0.22)' : 'none',
+          borderRadius: isCompact || fit.rounded ? '18px' : 0,
+          boxShadow: isCompact || fit.rounded ? '0 18px 50px rgba(159, 63, 97, 0.22)' : 'none',
         }}
       />
       {!ready && (
@@ -186,17 +217,21 @@ export default function FramePlayer({ visible, onEnded }: FramePlayerProps): JSX
           </motion.span>
         </div>
       )}
-      <AnimatePresence>
-        {ended && <NextButton />}
-      </AnimatePresence>
+      {showNext && (
+        <AnimatePresence>
+          {ended && <NextButton visible={ended} nextRoute={clip.NEXT_ROUTE} />}
+        </AnimatePresence>
+      )}
     </motion.div>
   );
 }
 
-const NextButton = (): JSX.Element => {
+export function NextButton({ visible, nextRoute, delayMs = NEXT_MS }: NextButtonProps): JSX.Element | null {
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const [isWiping, setIsWiping] = useState(false);
   const [wipeOrigin, setWipeOrigin] = useState({ x: 0, y: 0 });
+
+  if (!visible) return null;
 
   const handleNext = (): void => {
     if (isWiping) return;
@@ -208,7 +243,7 @@ const NextButton = (): JSX.Element => {
   };
 
   const navigateToNextMemory = (): void => {
-    window.history.pushState({}, '', NEXT_ROUTE);
+    window.history.pushState({}, '', nextRoute);
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
@@ -219,13 +254,13 @@ const NextButton = (): JSX.Element => {
       <motion.button
         ref={nextButtonRef}
         type="button"
-        className="pointer-events-auto fixed left-1/2 z-20 min-h-[56px] min-w-[160px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#f58eae] to-[#e46f98] px-8 font-semibold text-white shadow-[0_12px_32px_rgba(184,70,112,0.3)] outline-none ring-[#fff9fb]/60 transition-shadow hover:shadow-[0_16px_42px_rgba(184,70,112,0.42)] focus-visible:ring-4"
+        className="pointer-events-auto fixed bottom-0 left-1/2 z-30 min-h-[56px] min-w-[160px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#f58eae] to-[#e46f98] px-8 font-semibold text-white shadow-[0_12px_32px_rgba(184,70,112,0.3)] outline-none ring-[#fff9fb]/60 transition-shadow hover:shadow-[0_16px_42px_rgba(184,70,112,0.42)] focus-visible:ring-4"
         style={{ bottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}
         initial={{ opacity: 0, y: 14, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: [1, 1.03, 1] }}
         transition={{
-          opacity: { duration: 0.5, delay: NEXT_MS / 1000 },
-          y: { duration: 0.5, delay: NEXT_MS / 1000 },
+          opacity: { duration: 0.5, delay: delayMs / 1000 },
+          y: { duration: 0.5, delay: delayMs / 1000 },
           scale: { duration: 1.8, repeat: Infinity, ease: 'easeInOut' },
         }}
         onClick={handleNext}
@@ -251,4 +286,4 @@ const NextButton = (): JSX.Element => {
       )}
     </>
   );
-};
+}

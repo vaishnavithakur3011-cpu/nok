@@ -7,6 +7,8 @@ type SparkleBurstProps = {
   active: boolean;
   durationMs: number;
   onComplete: () => void;
+  count?: number;
+  hideOnReducedMotion?: boolean;
 };
 
 type Sparkle = {
@@ -36,13 +38,16 @@ const createSparkle = (index: number): Sparkle => {
   };
 };
 
-export default function SparkleBurst({ active, durationMs, onComplete }: SparkleBurstProps): JSX.Element | null {
+export default function SparkleBurst({
+  active,
+  durationMs,
+  onComplete,
+  count = 60,
+  hideOnReducedMotion = false,
+}: SparkleBurstProps): JSX.Element | null {
   const reducedMotion = useReducedMotion();
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
-  const sparkles = useMemo(
-    () => Array.from({ length: 60 }, (_, index) => createSparkle(index)),
-    [],
-  );
+  const sparkles = useMemo(() => Array.from({ length: count }, (_, index) => createSparkle(index)), [count]);
 
   useEffect(() => {
     const handleResize = (): void => setIsMobile(window.innerWidth < 768);
@@ -51,12 +56,12 @@ export default function SparkleBurst({ active, durationMs, onComplete }: Sparkle
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) return undefined;
     const timer = window.setTimeout(onComplete, durationMs);
     return () => window.clearTimeout(timer);
   }, [active, durationMs, onComplete]);
 
-  if (!active) return null;
+  if (!active || (reducedMotion && hideOnReducedMotion)) return null;
 
   if (reducedMotion) {
     return (
@@ -69,7 +74,7 @@ export default function SparkleBurst({ active, durationMs, onComplete }: Sparkle
     );
   }
 
-  const visibleSparkles = isMobile ? sparkles.slice(0, 30) : sparkles;
+  const visibleSparkles = isMobile ? sparkles.slice(0, Math.min(30, count)) : sparkles;
 
   return (
     <motion.div

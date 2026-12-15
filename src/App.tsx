@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import Index from '@/pages/Index';
-import Story from '@/pages/Story';
 import Memory2 from '@/pages/Memory2';
+import Memory3 from '@/pages/Memory3';
+import Story from '@/pages/Story';
 
 export default function App(): JSX.Element {
   const [path, setPath] = useState(window.location.pathname);
@@ -14,5 +15,6 @@ export default function App(): JSX.Element {
 
   if (path === '/story') return <Story />;
   if (path === '/memory-2') return <Memory2 />;
+  if (path === '/memory-3') return <Memory3 />;
   return <Index />;
 }

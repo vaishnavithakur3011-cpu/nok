@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import FramePlayer from '@/components/story/FramePlayer';
 import HeartNote from '@/components/story/HeartNote';
 import SparkleBurst from '@/components/story/SparkleBurst';
-import { SPARKLE_MS, TEXT_1, TEXT_1_MS, TEXT_2, TEXT_2_MS } from '@/components/story/config';
+import { CLIPS, SPARKLE_MS, TEXT_1, TEXT_1_MS, TEXT_2, TEXT_2_MS } from '@/components/story/config';
+import { preloadClip } from '@/components/story/preload';
 
 type StoryPhase = 'text1' | 'text2' | 'sparkles' | 'clip' | 'ended';
 
@@ -46,7 +47,6 @@ function TextStage({ text, holdMs, onDone }: TextStageProps): JSX.Element {
 }
 
 export default function Story(): JSX.Element {
-  const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<StoryPhase>('text1');
 
   const goToText2 = useCallback((): void => setPhase('text2'), []);
@@ -54,13 +54,23 @@ export default function Story(): JSX.Element {
   const goToClip = useCallback((): void => setPhase('clip'), []);
   const handleClipEnded = useCallback((): void => setPhase('ended'), []);
 
+  useEffect(() => {
+    if (phase !== 'clip') return;
+    void preloadClip(CLIPS[1]).catch(() => undefined);
+  }, [phase]);
+
   const isTextPhase = phase === 'text1' || phase === 'text2';
+  const clip = CLIPS[0];
 
   return (
     <main className="story-shell">
-      <FramePlayer visible={phase === 'clip' || phase === 'ended'} onEnded={handleClipEnded} />
+      <FramePlayer
+        visible={phase === 'clip' || phase === 'ended'}
+        clip={clip}
+        onEnded={handleClipEnded}
+      />
 
-      <HeartNote visible={phase === 'ended'} />
+      <HeartNote visible={phase === 'ended'} text={clip.NOTE_TEXT} layout={clip.NOTE_LAYOUT} />
 
       <AnimatePresence mode="wait">
         {phase === 'text1' && <TextStage key="text1" text={TEXT_1} holdMs={TEXT_1_MS} onDone={goToText2} />}
