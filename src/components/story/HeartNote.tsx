@@ -1,12 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { NoteLayout } from '@/components/story/config';
+import type { NoteLayout, NoteWidth } from '@/components/story/config';
 import { HEART_CARD_POSITION, HEART_CARD_WIDTH } from '@/components/story/config';
 
 type HeartNoteProps = {
   visible: boolean;
   text: string;
   layout?: NoteLayout;
+  width?: NoteWidth;
 };
 
 const HEART_PATH =
@@ -31,24 +32,35 @@ const useViewport = (): { isPortrait: boolean; isWide: boolean } => {
   return viewport;
 };
 
-const FloatingHeart = ({ left, delay, size }: { left: string; delay: number; size: number }): JSX.Element => (
+const FloatingHeart = ({
+  left,
+  delay,
+  size,
+  reducedMotion,
+}: {
+  left: string;
+  delay: number;
+  size: number;
+  reducedMotion: boolean;
+}): JSX.Element => (
   <motion.span
     className="absolute text-[#f188aa]"
     style={{ left, bottom: '58%', fontSize: `${size}px` }}
     initial={{ opacity: 0, y: 0, scale: 0.6 }}
-    animate={{ opacity: [0, 0.9, 0], y: [-8, -56], scale: [0.6, 1, 0.8] }}
-    transition={{ duration: 3.2, delay, repeat: Infinity, repeatDelay: 2.6, ease: 'easeOut' }}
+    animate={reducedMotion ? undefined : { opacity: [0, 0.9, 0], y: [-8, -56], scale: [0.6, 1, 0.8] }}
+    transition={reducedMotion ? undefined : { duration: 3.2, delay, repeat: Infinity, repeatDelay: 2.6, ease: 'easeOut' }}
   >
     ♡
   </motion.span>
 );
 
-export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNoteProps): JSX.Element | null {
+export default function HeartNote({ visible, text, layout = 'overlay', width: configuredWidth }: HeartNoteProps): JSX.Element | null {
   const reducedMotion = useReducedMotion();
   const { isPortrait, isWide } = useViewport();
   const textRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [textVisible, setTextVisible] = useState(false);
+  const [heartHeightScale, setHeartHeightScale] = useState(1);
   const floatingHearts = useMemo(
     () => [
       { left: '12%', delay: 0.8, size: 14 },
@@ -60,15 +72,22 @@ export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNo
   );
   const isSide = layout === 'side';
   const position = isPortrait ? HEART_CARD_POSITION.portrait : HEART_CARD_POSITION.landscape;
+  const configuredWidthValue = isWide ? configuredWidth?.landscape : configuredWidth?.portrait;
   const width = isSide
     ? isWide
-      ? 'min(31vw, 320px, 62vh)'
-      : 'min(88vw, 360px, 20vh)'
-    : `min(${isPortrait ? HEART_CARD_WIDTH.phone : HEART_CARD_WIDTH.desktop}, 70vh)`;
+      ? configuredWidthValue
+        ? `min(${configuredWidthValue}, 42vw, 62vh)`
+        : 'min(31vw, 320px, 62vh)'
+      : configuredWidthValue
+        ? `min(${configuredWidthValue}, 18vh)`
+        : 'min(88vw, 360px, 20vh)'
+    : `min(${configuredWidthValue ?? (isPortrait ? HEART_CARD_WIDTH.phone : HEART_CARD_WIDTH.desktop)}, 70vh)`;
+  const minimumFontSize = configuredWidth ? 10 : 10.5;
 
   useEffect(() => {
     if (!visible) {
       setTextVisible(false);
+      setHeartHeightScale(1);
       return undefined;
     }
     const timer = window.setTimeout(() => setTextVisible(true), reducedMotion || isSide ? 0 : 600);
@@ -84,9 +103,16 @@ export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNo
     const fitText = (): void => {
       textElement.style.fontSize = 'clamp(12px, 3.4vw, 16px)';
       let size = parseFloat(window.getComputedStyle(textElement).fontSize);
-      while (size > 10.5 && (textElement.scrollHeight > box.clientHeight || textElement.scrollWidth > box.clientWidth)) {
-        size = Math.max(10.5, size - 0.5);
+      while (size > minimumFontSize && (textElement.scrollHeight > box.clientHeight || textElement.scrollWidth > box.clientWidth)) {
+        size = Math.max(minimumFontSize, size - 0.5);
         textElement.style.fontSize = `${size}px`;
+      }
+      if (
+        configuredWidth &&
+        heartHeightScale < 1.2 &&
+        (textElement.scrollHeight > box.clientHeight || textElement.scrollWidth > box.clientWidth)
+      ) {
+        setHeartHeightScale(1.2);
       }
     };
 
@@ -95,7 +121,7 @@ export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNo
     observer.observe(box);
     observer.observe(textElement);
     return () => observer.disconnect();
-  }, [textVisible, text]);
+  }, [configuredWidth, heartHeightScale, minimumFontSize, text, textVisible, width]);
 
   if (!visible) return null;
 
@@ -119,7 +145,11 @@ export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNo
       )}
       <div
         className={`pointer-events-none fixed z-20 -translate-x-1/2 ${isSide && isWide ? '-translate-y-1/2' : ''}`}
-        style={{ ...positionStyle, width }}
+        style={{
+          ...positionStyle,
+          width,
+          aspectRatio: 500 / (484 * heartHeightScale),
+        }}
       >
         <motion.div
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
@@ -131,7 +161,7 @@ export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNo
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           >
             <div className="relative" style={{ filter: 'drop-shadow(0 16px 34px rgba(247, 168, 196, 0.55))' }}>
-              <svg viewBox="0 0 500 484" className="block h-auto w-full" aria-hidden="true">
+              <svg viewBox="0 0 500 484" className="block h-full w-full" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                   <linearGradient id={`heart-note-fill-${layout}`} x1="0" y1="0" x2="0.4" y2="1">
                     <stop offset="0%" stopColor="#fff5f8" />
@@ -157,7 +187,9 @@ export default function HeartNote({ visible, text, layout = 'overlay' }: HeartNo
                 </div>
               </motion.div>
             </div>
-            {floatingHearts.map((heart) => <FloatingHeart key={heart.left} {...heart} />)}
+            {floatingHearts.map((heart) => (
+              <FloatingHeart key={heart.left} {...heart} reducedMotion={Boolean(reducedMotion)} />
+            ))}
           </motion.div>
         </motion.div>
       </div>

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import FramePlayer, { NextButton } from '@/components/story/FramePlayer';
 import HeartNote from '@/components/story/HeartNote';
 import SparkleBurst from '@/components/story/SparkleBurst';
-import { CLIPS, NEXT_MS } from '@/components/story/config';
+import { CLIPS, MEMORY_ENTRY_MS, MEMORY_SPARKLE_COUNT, MEMORY_SPARKLE_MS, NEXT_MS } from '@/components/story/config';
+import { preloadClip } from '@/components/story/preload';
 
 type MemoryPhase = 'entering' | 'clip' | 'ended';
 
@@ -26,12 +27,17 @@ export default function Memory2(): JSX.Element {
     return () => window.clearTimeout(timer);
   }, [phase]);
 
+  useEffect(() => {
+    if (phase !== 'clip') return;
+    void preloadClip(CLIPS[2]).catch(() => undefined);
+  }, [phase]);
+
   return (
     <motion.main
       className="story-shell"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
+      transition={{ duration: MEMORY_ENTRY_MS / 1000, ease: 'easeOut' }}
     >
       <FramePlayer
         visible={phase === 'clip' || phase === 'ended'}
@@ -51,8 +57,8 @@ export default function Memory2(): JSX.Element {
 
       <SparkleBurst
         active={phase === 'entering'}
-        durationMs={1200}
-        count={28}
+        durationMs={MEMORY_SPARKLE_MS}
+        count={MEMORY_SPARKLE_COUNT}
         hideOnReducedMotion
         onComplete={goToClip}
       />

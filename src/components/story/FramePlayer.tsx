@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import type { ClipConfig } from '@/components/story/config';
-import { COLORS, NEXT_LABEL, NEXT_MS } from '@/components/story/config';
+import { COLORS, FRAME_CROSSFADE_MS, NEXT_LABEL, NEXT_MS, SIDE_LAYOUT_MS } from '@/components/story/config';
 import { preloadClip } from '@/components/story/preload';
 
 type FramePlayerProps = {
@@ -185,11 +185,11 @@ export default function FramePlayer({
       className="pointer-events-none fixed inset-0 z-10"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, ease: 'easeOut' }}
+      transition={{ duration: FRAME_CROSSFADE_MS / 1000, ease: 'easeOut' }}
       style={{
         transform: isCompact ? 'translateX(-24%) scale(0.68)' : 'translateX(0) scale(1)',
         transformOrigin: 'center center',
-        transition: isSidePresentation ? 'transform 700ms ease-in-out' : undefined,
+        transition: isSidePresentation ? `transform ${SIDE_LAYOUT_MS}ms ease-in-out` : undefined,
         willChange: isSidePresentation ? 'transform' : undefined,
       }}
       aria-label="A memory together"
