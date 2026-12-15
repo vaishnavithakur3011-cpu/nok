@@ -10,6 +10,7 @@ import {
   MEMORY_SPARKLE_MS,
   NEXT_MS,
 } from '@/components/story/config';
+import { preloadClip } from '@/components/story/preload';
 
 type MemoryPhase = 'entering' | 'clip' | 'ended';
 
@@ -30,6 +31,11 @@ export default function Memory3(): JSX.Element {
     if (phase !== 'ended') return undefined;
     const timer = window.setTimeout(() => setShowEndedUi(true), NEXT_MS);
     return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'clip') return;
+    void preloadClip(CLIPS[3]).catch(() => undefined);
   }, [phase]);
 
   return (
@@ -55,6 +61,8 @@ export default function Memory3(): JSX.Element {
           text={clip.NOTE_TEXT}
           layout={clip.NOTE_LAYOUT}
           width={clip.NOTE_WIDTH}
+          maxHeightScale={clip.NOTE_MAX_HEIGHT_SCALE}
+          minimumFontSize={clip.NOTE_MIN_FONT_SIZE}
         />
       )}
 

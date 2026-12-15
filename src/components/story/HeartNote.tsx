@@ -8,6 +8,8 @@ type HeartNoteProps = {
   text: string;
   layout?: NoteLayout;
   width?: NoteWidth;
+  maxHeightScale?: number;
+  minimumFontSize?: number;
 };
 
 const HEART_PATH =
@@ -54,7 +56,14 @@ const FloatingHeart = ({
   </motion.span>
 );
 
-export default function HeartNote({ visible, text, layout = 'overlay', width: configuredWidth }: HeartNoteProps): JSX.Element | null {
+export default function HeartNote({
+  visible,
+  text,
+  layout = 'overlay',
+  width: configuredWidth,
+  maxHeightScale = 1.2,
+  minimumFontSize = 10.5,
+}: HeartNoteProps): JSX.Element | null {
   const reducedMotion = useReducedMotion();
   const { isPortrait, isWide } = useViewport();
   const textRef = useRef<HTMLDivElement>(null);
@@ -79,10 +88,15 @@ export default function HeartNote({ visible, text, layout = 'overlay', width: co
         ? `min(${configuredWidthValue}, 42vw, 62vh)`
         : 'min(31vw, 320px, 62vh)'
       : configuredWidthValue
-        ? `min(${configuredWidthValue}, 18vh)`
+        ? maxHeightScale > 1.2
+          ? configuredWidthValue
+          : `min(${configuredWidthValue}, 18vh)`
         : 'min(88vw, 360px, 20vh)'
     : `min(${configuredWidthValue ?? (isPortrait ? HEART_CARD_WIDTH.phone : HEART_CARD_WIDTH.desktop)}, 70vh)`;
-  const minimumFontSize = configuredWidth ? 10 : 10.5;
+  const maximumHeartHeightScale = configuredWidth ? maxHeightScale : 1;
+  const textBoxStyle = configuredWidth && maxHeightScale > 1.2
+    ? { left: '11%', right: '11%', top: '12%', height: '76%' }
+    : { left: '20%', right: '20%', top: '22%', height: '46%' };
 
   useEffect(() => {
     if (!visible) {
@@ -109,10 +123,10 @@ export default function HeartNote({ visible, text, layout = 'overlay', width: co
       }
       if (
         configuredWidth &&
-        heartHeightScale < 1.2 &&
+        heartHeightScale < maximumHeartHeightScale &&
         (textElement.scrollHeight > box.clientHeight || textElement.scrollWidth > box.clientWidth)
       ) {
-        setHeartHeightScale(1.2);
+        setHeartHeightScale(Math.min(maximumHeartHeightScale, Number((heartHeightScale + 0.1).toFixed(2))));
       }
     };
 
@@ -121,7 +135,7 @@ export default function HeartNote({ visible, text, layout = 'overlay', width: co
     observer.observe(box);
     observer.observe(textElement);
     return () => observer.disconnect();
-  }, [configuredWidth, heartHeightScale, minimumFontSize, text, textVisible, width]);
+  }, [configuredWidth, heartHeightScale, maximumHeartHeightScale, minimumFontSize, text, textVisible, width]);
 
   if (!visible) return null;
 
@@ -173,7 +187,7 @@ export default function HeartNote({ visible, text, layout = 'overlay', width: co
               <motion.div
                 ref={boxRef}
                 className="absolute flex items-center justify-center overflow-hidden"
-                style={{ left: '20%', right: '20%', top: '22%', height: '46%' }}
+                style={textBoxStyle}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: textVisible ? 1 : 0 }}
                 transition={{ duration: 0.6, ease: 'easeOut' }}

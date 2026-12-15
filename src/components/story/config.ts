@@ -17,6 +17,10 @@ export type ClipConfig = {
   NOTE_TEXT: string;
   NOTE_LAYOUT: NoteLayout;
   NOTE_WIDTH?: NoteWidth;
+  NOTE_MAX_HEIGHT_SCALE?: number;
+  NOTE_MIN_FONT_SIZE?: number;
+  COMPACT_SCALE?: number;
+  PORTRAIT_CLIP_HEIGHT_RATIO?: number;
   NEXT_ROUTE: string;
 };
 
@@ -88,7 +92,33 @@ export const CLIPS = [
       'the most magical moment of my life was when my lips met yours. that was the moment when i felt like i could control time because for me time had just stopped by and all i could see were hearts and you. all i knew was that i love you.',
     NOTE_LAYOUT: 'side',
     NOTE_WIDTH: { portrait: 'min(92vw, 400px)', landscape: '440px' },
+    NOTE_MAX_HEIGHT_SCALE: 1.2,
+    NOTE_MIN_FONT_SIZE: 10,
     NEXT_ROUTE: '/memory-4',
+  },
+  {
+    sheets: [
+      '/story/memory_4_1.webp',
+      '/story/memory_4_2.webp',
+      '/story/memory_4_3.webp',
+      '/story/memory_4_4.webp',
+    ],
+    cols: 4,
+    rows: 4,
+    frameW: 640,
+    frameH: 360,
+    framesPerSheet: 16,
+    totalFrames: 64,
+    fps: 16,
+    NOTE_TEXT:
+      'you are full of so much light and joy....you always bring a smile to my face no matter what has happened . you are always there for your family and me. you make anything possible for me. i wanna eat waffle. u get 1. i want a pooh keychain. u get 1 for me. u make me feel valued,heard and safe. i feel like a little kid around you. i feel like i can finally be like a little duck or penguin with you. my feet dance when i talk to you, my heart feels joyous, i speak my mind with you and its all because you are such a good person who just does everything he can for someone he loves. i love you baby...',
+    NOTE_LAYOUT: 'side',
+    NOTE_WIDTH: { portrait: 'min(94vw, 420px)', landscape: '480px' },
+    NOTE_MAX_HEIGHT_SCALE: 1.8,
+    NOTE_MIN_FONT_SIZE: 11,
+    COMPACT_SCALE: 0.6,
+    PORTRAIT_CLIP_HEIGHT_RATIO: 0.4,
+    NEXT_ROUTE: '/memory-5',
   },
 ] as const satisfies readonly ClipConfig[];
 

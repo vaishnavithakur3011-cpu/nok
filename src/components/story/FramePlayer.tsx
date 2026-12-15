@@ -11,6 +11,7 @@ type FramePlayerProps = {
   onFailed?: () => void;
   presentation?: 'fullscreen' | 'side';
   compact?: boolean;
+  portraitCompact?: boolean;
   showNext?: boolean;
 };
 
@@ -81,6 +82,7 @@ export default function FramePlayer({
   onFailed,
   presentation = 'fullscreen',
   compact = false,
+  portraitCompact = false,
   showNext = true,
 }: FramePlayerProps): JSX.Element | null {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -179,6 +181,22 @@ export default function FramePlayer({
   const { fit } = layout;
   const isSidePresentation = presentation === 'side';
   const isCompact = isSidePresentation && compact && !fit.rounded;
+  const isPortraitCompact = isSidePresentation && portraitCompact && fit.rounded;
+  const portraitScale = isPortraitCompact
+    ? Math.min(
+        (window.innerHeight * (clip.PORTRAIT_CLIP_HEIGHT_RATIO ?? 0.4)) / fit.height,
+        window.innerWidth / fit.width,
+      )
+    : 1;
+  const portraitHeight = fit.height * portraitScale;
+  const portraitTranslateY = isPortraitCompact
+    ? 16 - (window.innerHeight / 2 - portraitHeight / 2)
+    : 0;
+  const transform = isCompact
+    ? `translateX(-24%) scale(${clip.COMPACT_SCALE ?? 0.68})`
+    : isPortraitCompact
+      ? `translateY(${portraitTranslateY}px) scale(${portraitScale})`
+      : 'translateX(0) scale(1)';
 
   return (
     <motion.div
@@ -187,7 +205,7 @@ export default function FramePlayer({
       animate={{ opacity: 1 }}
       transition={{ duration: FRAME_CROSSFADE_MS / 1000, ease: 'easeOut' }}
       style={{
-        transform: isCompact ? 'translateX(-24%) scale(0.68)' : 'translateX(0) scale(1)',
+        transform,
         transformOrigin: 'center center',
         transition: isSidePresentation ? `transform ${SIDE_LAYOUT_MS}ms ease-in-out` : undefined,
         willChange: isSidePresentation ? 'transform' : undefined,
@@ -202,8 +220,8 @@ export default function FramePlayer({
           top: fit.top,
           width: fit.width,
           height: fit.height,
-          borderRadius: isCompact || fit.rounded ? '18px' : 0,
-          boxShadow: isCompact || fit.rounded ? '0 18px 50px rgba(159, 63, 97, 0.22)' : 'none',
+          borderRadius: isCompact || isPortraitCompact || fit.rounded ? '18px' : 0,
+          boxShadow: isCompact || isPortraitCompact || fit.rounded ? '0 18px 50px rgba(159, 63, 97, 0.22)' : 'none',
         }}
       />
       {!ready && (
