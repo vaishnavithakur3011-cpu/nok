@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
+import StandingGirl from '@/components/story/StandingGirl';
 import {
   BIRTHDAY_LETTER,
   BIRTHDAY_SIGN_OFF,
@@ -52,22 +53,32 @@ export default function Memory5(): JSX.Element {
         ) : (
           <motion.section
             key="letter"
-            className="story-card !max-w-[680px] !px-[clamp(24px,6vw,64px)] !py-[clamp(24px,4vh,48px)]"
+            className="relative"
             initial={{ opacity: 0, y: 28, scale: 0.92, rotateX: 8 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
             exit={{ opacity: 0, y: -18 }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
-            <p className="story-kicker !mb-3">a special letter</p>
-            <h1 className="!text-[clamp(2rem,7vw,4rem)]">{BIRTHDAY_TITLE}</h1>
-            <div className="mt-5 space-y-4 text-[clamp(10px,2.5vw,16px)] leading-[1.4] text-[#a8415f]">
-              <p>{BIRTHDAY_LETTER}</p>
-              <p>{BIRTHDAY_SPECIAL_LETTER}</p>
-              <p className="pt-1 text-right">{BIRTHDAY_SIGN_OFF}</p>
+            <div className="story-card !max-w-[680px] !px-[clamp(24px,6vw,64px)] !py-[clamp(24px,4vh,48px)]">
+              <p className="story-kicker !mb-3">a special letter</p>
+              <h1 className="!text-[clamp(2rem,7vw,4rem)]">{BIRTHDAY_TITLE}</h1>
+              <div className="mt-5 space-y-4 text-[clamp(10px,2.5vw,16px)] leading-[1.4] text-[#a8415f]">
+                <p>{BIRTHDAY_LETTER}</p>
+                <p>{BIRTHDAY_SPECIAL_LETTER}</p>
+                <p className="pt-1 text-left">{BIRTHDAY_SIGN_OFF}</p>
+              </div>
+              <a className="story-back" href="/memory-4">
+                back
+              </a>
             </div>
-            <a className="story-back" href="/memory-4">
-              back
-            </a>
+            <motion.div
+              className="absolute bottom-0 left-1 h-[84px] md:left-auto md:right-full md:mr-3 md:h-[clamp(180px,30vh,280px)]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.5, ease: 'easeOut' }}
+            >
+              <StandingGirl className="h-full" />
+            </motion.div>
           </motion.section>
         )}
       </AnimatePresence>
